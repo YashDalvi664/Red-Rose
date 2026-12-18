@@ -3,62 +3,137 @@
 <head>
 <meta charset="utf-8">
 <title>One Rose in the Universe</title>
-<meta name="claude:search" content="A 3D red valentine rose with two leaves, built entirely from floating text characters and hearts, slowly rotating in a black starry universe. Hovering or tapping the rose zooms in and shows 'I love your company' in more than forty languages. A romantic gift page.">
+<meta name="description" content="A rose built from floating letters and hearts, turning in a black starry universe. Touch the rose to read “I love your company” in 44 languages.">
+<meta name="claude:search" content="A 3D red valentine rose with two leaves, built entirely from floating text characters and hearts, slowly rotating in a black starry universe. Hovering or tapping the rose zooms in and shows 'I love your company' in 44 languages, with next and previous buttons. Tilting a phone moves the view like a window into the scene. A romantic gift page that works on phones.">
+<meta property="og:title" content="One Rose in the Universe">
+<meta property="og:description" content="Among all the stars, one rose — for you. Touch it to read “I love your company” in 44 languages.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B9%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <style>
-:root{--void:#000;--glow:rgba(255,30,70,.9);--mist:rgba(255,190,205,.8);
-box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-html,body{height:100%;margin:0;background:var(--void);overflow:hidden;font-family:'Cormorant Garamond','Noto Serif','Noto Sans',serif}
-canvas{position:fixed;inset:0;z-index:0;display:block}
+:root{--glow:rgba(255,30,70,.9);--mist:rgba(255,200,212,.88);--line:rgba(255,190,205,.3);--rose:#ff3350;
+--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
+color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#000;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{font-family:'Cormorant Garamond','Noto Serif',serif;color:var(--mist);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;margin:0}
+:focus-visible{outline:2px solid var(--mist);outline-offset:3px}
+
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:none;opacity:0;transition:opacity 1.6s ease}
+body.ready canvas{opacity:1}
 body.hot canvas{cursor:pointer}
-#veil{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1s;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,rgba(0,0,0,0) 40%)}
+#veil{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1s;
+background:linear-gradient(to top,rgba(0,0,0,.94) 0%,rgba(0,0,0,.62) 26%,rgba(0,0,0,0) 56%)}
 body.zoom #veil{opacity:1}
-#cap,#hint,#msg{position:fixed;left:0;right:0;z-index:2;text-align:center;padding:0 6vw;pointer-events:none}
-#cap{top:calc(env(safe-area-inset-top,0px) + 4vh);color:var(--mist);font-size:clamp(1rem,2.6vw,1.35rem);letter-spacing:.08em;opacity:0;animation:cap 3s 2.4s forwards}
-@keyframes cap{to{opacity:.85}}
-#hint,#msg{bottom:calc(env(safe-area-inset-bottom,0px) + 8vh)}
-#hint{color:var(--mist);font-size:clamp(1.05rem,2.8vw,1.4rem);letter-spacing:.06em;opacity:0;animation:hint 3.2s 3.4s ease-in-out infinite}
-@keyframes hint{0%,100%{opacity:.25}50%{opacity:.95}}
-body.zoom #hint{animation:none;opacity:0}
-#ph{margin:0;font-weight:600;font-size:clamp(1.9rem,6vw,3.7rem);line-height:1.2;color:#fff;
-text-shadow:0 0 16px var(--glow),0 0 50px rgba(255,20,60,.6);opacity:0;transform:translateY(14px) scale(.97);filter:blur(8px);transition:opacity .45s,transform .45s,filter .45s}
-#lg{margin-top:.7rem;font-size:clamp(.95rem,2.4vw,1.2rem);letter-spacing:.14em;color:var(--mist);opacity:0;transition:opacity .45s}
-#msg.in #ph{opacity:1;transform:none;filter:none}
-#msg.in #lg{opacity:1}
-@media (prefers-reduced-motion:reduce){#ph{transition:opacity .2s;filter:none;transform:none}}
+
+/* caption + hint (before the rose is opened) */
+#cap{position:fixed;left:0;right:0;z-index:2;top:calc(var(--st) + clamp(20px,5.5vh,48px));margin:0;padding:0 max(6vw,var(--sl));
+text-align:center;pointer-events:none;font-style:italic;font-weight:500;font-size:clamp(1.15rem,3.6vw,1.55rem);letter-spacing:.03em;line-height:1.35;text-wrap:balance;
+opacity:0;transition:opacity .6s}
+body.ready:not(.zoom) #cap{opacity:.92;transition:opacity 1.6s 2.2s}
+.pill{background:rgba(24,0,8,.42);border:1px solid var(--line);border-radius:999px;cursor:pointer;
+-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:opacity .5s,border-color .25s,background .25s}
+@media (hover:hover){.pill:hover{border-color:rgba(255,190,205,.7);background:rgba(60,0,16,.55)}}
+.pill:active{background:rgba(90,0,24,.6)}
+#hint{position:fixed;left:50%;z-index:3;transform:translateX(-50%);bottom:calc(var(--sb) + clamp(28px,9vh,80px));
+padding:.7em 1.6em;font-size:clamp(1.15rem,3.4vw,1.4rem);letter-spacing:.03em;white-space:nowrap;
+opacity:0;visibility:hidden;animation:ring 3.4s ease-in-out infinite}
+body.hintok:not(.zoom) #hint{opacity:1;visibility:visible;transition:opacity .9s .5s,visibility 0s}
+@keyframes ring{0%,100%{box-shadow:0 0 0 0 rgba(255,51,80,0)}50%{box-shadow:0 0 22px 2px rgba(255,51,80,.35)}}
+
+#tip{position:fixed;left:0;right:0;z-index:2;margin:0;padding:0 max(6vw,var(--sl));text-align:center;pointer-events:none;
+bottom:calc(var(--sb) + clamp(28px,9vh,80px) + 66px);font-style:italic;font-weight:500;font-size:clamp(1rem,3vw,1.2rem);letter-spacing:.03em;opacity:0;transition:opacity 1s}
+body.tipon:not(.zoom) #tip{opacity:.8}
+
+/* message (after the rose is opened) */
+#close{position:fixed;z-index:3;top:calc(var(--st) + 14px);right:calc(var(--sr) + 14px);width:48px;height:48px;display:grid;place-items:center;padding:0;opacity:0;visibility:hidden}
+body.zoom #close{opacity:1;visibility:visible;transition:opacity .5s .5s,border-color .25s,background .25s,visibility 0s}
+#msg{position:fixed;left:0;right:0;z-index:2;bottom:calc(var(--sb) + clamp(14px,3.5vh,36px));padding:0 max(5vw,var(--sl)) 0 max(5vw,var(--sr));
+display:flex;flex-direction:column;align-items:center;gap:clamp(.9rem,2.6vh,1.5rem);text-align:center;pointer-events:none;
+opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+body.zoom #msg{opacity:1;visibility:visible;transition:opacity .7s .35s,visibility 0s}
+#ph{margin:0;max-width:min(92vw,20em);font-weight:600;font-size:clamp(1.8rem,6.6vw,3.7rem);line-height:1.22;color:#fff;text-wrap:balance;overflow-wrap:anywhere;
+text-shadow:0 0 14px var(--glow),0 0 46px rgba(255,20,60,.55),0 2px 10px rgba(0,0,0,.8);
+opacity:0;transform:translateY(12px);filter:blur(8px);transition:opacity .45s,transform .45s,filter .45s}
+#ph.in{opacity:1;transform:none;filter:none}
+#meta{pointer-events:auto;display:flex;align-items:center;gap:.5rem;width:min(94vw,27rem)}
+#meta button{flex:none;width:48px;height:48px;display:grid;place-items:center;padding:0}
+#lgw{flex:1;min-width:0;display:grid;gap:.55rem}
+#lg{display:flex;justify-content:space-between;align-items:baseline;gap:.8rem;font-size:clamp(1.05rem,3vw,1.25rem);letter-spacing:.03em;white-space:nowrap}
+#lc{opacity:.65;font-size:.9em}
+#bar{display:block;height:2px;border-radius:2px;background:var(--line);overflow:hidden}
+#bar b{display:block;height:100%;width:0;background:var(--rose);box-shadow:0 0 8px var(--rose);transition:width .5s ease}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+#fb{position:fixed;inset:0;z-index:5;display:grid;place-content:center;gap:.6rem;padding:0 8vw;text-align:center;font-size:1.3rem;line-height:1.4}
+#fb[hidden]{display:none}
+#fb b{font-size:3rem;font-weight:500}
+
+@media (max-height:480px) and (orientation:landscape){
+ #cap{top:calc(var(--st) + 10px);font-size:1.05rem}
+ #hint{bottom:calc(var(--sb) + 14px)}
+ #ph{font-size:clamp(1.4rem,4.2vw,2.3rem)}
+ #msg{gap:.5rem}
+ #meta button{width:42px;height:42px}
+}
+@media (prefers-reduced-motion:reduce){
+ #ph{transform:none;filter:none;transition:opacity .2s}
+ #hint{animation:none}
+ canvas{transition-duration:.3s}
+}
 </style>
 </head>
 <body>
+<canvas id="cv" aria-hidden="true"></canvas>
 <div id="veil"></div>
-<div id="cap">among all the stars, one rose &mdash; for you</div>
-<div id="hint">hover over the rose</div>
-<div id="msg" aria-live="polite"><p id="ph"></p><div id="lg"></div></div>
+<p id="cap">among all the stars, one rose &mdash; for you</p>
+<p id="tip">tilt your phone to look around</p>
+<button id="hint" class="pill" type="button">hover over the rose</button>
+<button id="close" class="pill" type="button" aria-label="Close and return to the rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<section id="msg" aria-live="polite" aria-label="I love your company, in many languages">
+ <p id="ph"></p>
+ <div id="meta">
+  <button id="prev" class="pill" type="button" aria-label="Previous language"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div id="lgw"><div id="lg"><span id="ln"></span><span id="lc"></span></div><i id="bar"><b></b></i></div>
+  <button id="next" class="pill" type="button" aria-label="Next language"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+ </div>
+</section>
+<div id="fb" hidden><b>&#127801;</b><span>This page needs WebGL to draw the rose.<br>Please update your browser, or open the link in Chrome, Safari or Firefox.</span></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (function(){
-const T=THREE;
+const T=window.THREE,$=id=>document.getElementById(id);
+if(!T){$("fb").hidden=false;$("hint").hidden=true;return}
 const L=[["English","I love your company"],["Hindi","मुझे तुम्हारा साथ बहुत पसंद है"],["Spanish","Me encanta tu compañía"],["French","J’adore ta compagnie"],["Japanese","あなたと一緒にいるのが大好きです"],["Arabic","أحب صحبتك"],["German","Ich liebe deine Gesellschaft"],["Marathi","मला तुझी सोबत खूप आवडते"],["Italian","Adoro la tua compagnia"],["Korean","당신과 함께하는 시간이 정말 좋아요"],["Portuguese","Adoro a tua companhia"],["Chinese","我喜欢有你相伴"],["Russian","Мне нравится твоя компания"],["Tamil","உன் துணையை நான் விரும்புகிறேன்"],["Turkish","Arkadaşlığına bayılıyorum"],["Greek","Λατρεύω την παρέα σου"],["Bengali","আমি তোমার সঙ্গ ভালোবাসি"],["Dutch","Ik hou van je gezelschap"],["Hebrew","אני אוהב את החברה שלך"],["Swedish","Jag älskar ditt sällskap"],["Telugu","నీ తోడు నాకు చాలా ఇష్టం"],["Polish","Uwielbiam twoje towarzystwo"],["Thai","ฉันรักที่ได้อยู่กับคุณ"],["Persian","همراهی تو را دوست دارم"],["Vietnamese","Tôi yêu sự đồng hành của bạn"],["Gujarati","મને તમારો સાથ ગમે છે"],["Indonesian","Aku suka kebersamaanmu"],["Urdu","مجھے آپ کا ساتھ پسند ہے"],["Swahili","Napenda uwepo wako"],["Punjabi","ਮੈਨੂੰ ਤੇਰਾ ਸਾਥ ਬਹੁਤ ਪਸੰਦ ਹੈ"],["Finnish","Rakastan seuraasi"],["Kannada","ನಿನ್ನ ಸಂಗ ನನಗೆ ತುಂಬಾ ಇಷ್ಟ"],["Norwegian","Jeg elsker selskapet ditt"],["Ukrainian","Мені подобається твоя компанія"],["Malayalam","നിന്റെ കൂട്ട് എനിക്ക് ഇഷ്ടമാണ്"],["Danish","Jeg elsker dit selskab"],["Czech","Miluji tvou společnost"],["Romanian","Ador compania ta"],["Hungarian","Imádom a társaságodat"],["Nepali","मलाई तिम्रो साथ मन पर्छ"],["Catalan","M’encanta la teva companyia"],["Zulu","Ngiyayithanda inkampani yakho"],["Afrikaans","Ek is mal oor jou geselskap"],["Filipino","Mahal ko ang piling mo"],["Welsh","Dwi’n caru dy gwmni"],["Irish","Is breá liom do chuideachta"],["Icelandic","Ég elska félagsskap þinn"],["Latin","Societate tua gaudeo"]];
 const RTL=["Arabic","Hebrew","Persian","Urdu"];
+const LC={English:"en",Hindi:"hi",Spanish:"es",French:"fr",Japanese:"ja",Arabic:"ar",German:"de",Marathi:"mr",Italian:"it",Korean:"ko",Portuguese:"pt",Chinese:"zh-Hans",Russian:"ru",Tamil:"ta",Turkish:"tr",Greek:"el",Bengali:"bn",Dutch:"nl",Hebrew:"he",Swedish:"sv",Telugu:"te",Polish:"pl",Thai:"th",Persian:"fa",Vietnamese:"vi",Gujarati:"gu",Indonesian:"id",Urdu:"ur",Swahili:"sw",Punjabi:"pa",Finnish:"fi",Kannada:"kn",Norwegian:"nb",Ukrainian:"uk",Malayalam:"ml",Danish:"da",Czech:"cs",Romanian:"ro",Hungarian:"hu",Nepali:"ne",Catalan:"ca",Zulu:"zu",Afrikaans:"af",Filipino:"fil",Welsh:"cy",Irish:"ga",Icelandic:"is",Latin:"la"};
 
-const renderer=new T.WebGLRenderer({antialias:true});
-const PR=Math.min(devicePixelRatio||1,2);
-renderer.setPixelRatio(PR);renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0x000000);
-document.body.appendChild(renderer.domElement);
+const body=document.body,cv=$("cv");
+let renderer;
+try{renderer=new T.WebGLRenderer({canvas:cv,antialias:false,powerPreference:"high-performance"})}
+catch(err){$("fb").hidden=false;$("hint").hidden=true;return}
+let PR=Math.min(devicePixelRatio||1,2),W=1,H=1;
+renderer.setClearColor(0x000000);
 const scene=new T.Scene();
-const camera=new T.PerspectiveCamera(45,innerWidth/innerHeight,.1,400);
+const camera=new T.PerspectiveCamera(45,1,.1,400);
 const uScale={value:0},uK={value:0};
-function updScale(){uScale.value=innerHeight*PR/(2*Math.tan(22.5*Math.PI/180))}updScale();
+function fit(){W=Math.max(1,cv.clientWidth);H=Math.max(1,cv.clientHeight);
+  renderer.setPixelRatio(PR);renderer.setSize(W,H,false);
+  camera.aspect=W/H;camera.updateProjectionMatrix();
+  uScale.value=H*PR/(2*Math.tan(22.5*Math.PI/180))}
+fit();
+if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);else addEventListener("resize",fit);
 
 /* glyph atlas: the rose is built from these characters */
 const GLY=["I","l","o","v","e","y","u","r","c","m","p","a","n","♥","❤","♡","愛","爱","प","म","ح","ب","Л","Ю","Α","Ω","사","랑","あ","❀","✿","♥","ү","ற","త","ל"];
-const ac=document.createElement('canvas');ac.width=ac.height=512;
+const ac=document.createElement('canvas');ac.width=ac.height=1024;
 const ax=ac.getContext('2d');ax.fillStyle='#fff';ax.textAlign='center';ax.textBaseline='middle';
-ax.font='bold 46px "Noto Sans","Segoe UI","Helvetica Neue",Arial,sans-serif';
-GLY.forEach((g,i)=>ax.fillText(g,(i%8)*64+32,Math.floor(i/8)*64+34));
+ax.font='bold 92px "Noto Sans","Segoe UI","Helvetica Neue",Arial,sans-serif';
+GLY.forEach((g,i)=>ax.fillText(g,(i%8)*128+64,Math.floor(i/8)*128+68));
 const atlas=new T.CanvasTexture(ac);
 
 const VS=`attribute vec3 aColor;attribute float aGlyph;attribute float aSize;
@@ -152,42 +227,85 @@ dgeo.setAttribute('aColor',new T.Float32BufferAttribute(dcl,3));dgeo.setAttribut
 const dust=new T.Points(dgeo,mat(0));dust.frustumCulled=false;tilt.add(dust);
 
 /* ---------- interaction ---------- */
-const ray=new T.Raycaster(),mv=new T.Vector2();let mx=0,my=0,lastHit=-9,sticky=false;
-if(matchMedia('(hover:none)').matches)document.getElementById('hint').textContent='tap the rose';
-function pick(e){mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,camera);return ray.intersectObject(hit).length>0}
-addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;
-  if(e.pointerType==='touch')return;const h=pick(e);document.body.classList.toggle('hot',h);if(h)lastHit=performance.now()/1000});
-addEventListener('pointerdown',e=>{if(e.pointerType==='touch')sticky=pick(e)?!sticky:false});
+const ray=new T.Raycaster(),mv=new T.Vector2(),N=L.length;
+const hint=$("hint"),closeB=$("close"),prevB=$("prev"),nextB=$("next"),ph=$("ph"),ln=$("ln"),lc=$("lc"),bar=$("bar").firstElementChild;
+const touch=matchMedia("(hover:none)").matches,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(touch){hint.textContent="tap the rose";hit.scale.setScalar(1.3)}
+let mx=0,my=0,tx=0,ty=0,lastHit=-9,pinned=false,open=false,cur=-1,swapT=0,autoT=0;
+function pick(e){mv.set(e.clientX/W*2-1,-(e.clientY/H)*2+1);ray.setFromCamera(mv,camera);return ray.intersectObject(hit).length>0}
 
-const msg=document.getElementById('msg'),ph=document.getElementById('ph'),lg=document.getElementById('lg');
-let idx=0,timer=null;
-function showNext(){msg.classList.remove('in');
-  setTimeout(()=>{const d=L[idx%L.length];ph.textContent=d[1];ph.dir=RTL.includes(d[0])?'rtl':'ltr';
-    lg.textContent=d[0]+'  ·  '+(idx%L.length+1)+' of '+L.length;msg.classList.add('in');idx++},420)}
-function setZoomUI(on){document.body.classList.toggle('zoom',on);
-  if(on&&!timer){showNext();timer=setInterval(showNext,2900)}
-  if(!on&&timer){clearInterval(timer);timer=null;msg.classList.remove('in')}}
+addEventListener("pointermove",e=>{tx=e.clientX/W*2-1;ty=e.clientY/H*2-1;
+  if(e.pointerType==="touch")return;
+  const h=pick(e);body.classList.toggle("hot",h);if(h)lastHit=performance.now()/1000});
+const rest=e=>{if(e.pointerType==="touch"){tx=0;ty=0}};
+addEventListener("pointerup",rest);addEventListener("pointercancel",rest);
+cv.addEventListener("pointerdown",e=>{if(!pick(e))return;if(open)go(1);pinned=true});
+
+/* one language at a time; the old one fades out before the next fades in */
+function show(){
+  clearTimeout(swapT);clearTimeout(autoT);
+  const wait=ph.classList.contains("in")?380:120;ph.classList.remove("in");
+  swapT=setTimeout(()=>{const d=L[cur];
+    ph.textContent=d[1];ph.lang=LC[d[0]]||"";ph.dir=RTL.includes(d[0])?"rtl":"ltr";
+    ln.textContent=d[0];lc.textContent=(cur+1)+" of "+N;bar.style.width=((cur+1)/N*100)+"%";
+    ph.classList.add("in");
+    if(!RM)autoT=setTimeout(()=>go(1),3800)},wait)}
+function go(d){cur=((cur+d)%N+N)%N;show()}
+function setOpen(on){open=on;body.classList.toggle("zoom",on);
+  if(on)go(1);else{clearTimeout(swapT);clearTimeout(autoT);ph.classList.remove("in")}}
+function closeAll(){const f=document.activeElement;pinned=false;lastHit=-9;setOpen(false);
+  if(f&&f.closest&&f.closest("#msg,#close"))hint.focus({preventScroll:true})}
+hint.addEventListener("click",()=>{pinned=true;setOpen(true);closeB.focus({preventScroll:true})});
+closeB.addEventListener("click",closeAll);
+nextB.addEventListener("click",()=>go(1));prevB.addEventListener("click",()=>go(-1));
+addEventListener("keydown",e=>{if(!open)return;
+  if(e.key==="Escape")closeAll();else if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1)});
+
+/* ---------- gyro: tilt the phone to look around the rose ---------- */
+let gx=0,gy=0,gOn=false,gAsk=false,gCal=false,gb0=0,gg0=0,tipDone=false;
+const needAsk=typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function";
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function onTilt(e){
+  if(e.beta==null||e.gamma==null)return;
+  if(!gCal){gb0=e.beta;gg0=e.gamma;gCal=true}                       /* first reading = neutral pose */
+  gb0+=(e.beta-gb0)*.004;gg0+=(e.gamma-gg0)*.004;                    /* neutral pose follows you slowly */
+  const db=clamp(e.beta-gb0,-45,45)/22,dg=clamp(e.gamma-gg0,-45,45)/22;
+  const a=(((screen.orientation&&screen.orientation.angle)||window.orientation||0)%360+360)%360;
+  if(a===90){gx=db;gy=dg}else if(a===270){gx=-db;gy=-dg}else if(a===180){gx=-dg;gy=-db}else{gx=dg;gy=db}
+  gx=clamp(gx,-1,1);gy=clamp(gy,-1,1);
+  if(!tipDone){tipDone=true;body.classList.add("tipon");setTimeout(()=>body.classList.remove("tipon"),5500)}}
+function startGyro(){if(gOn||RM||!touch||typeof DeviceOrientationEvent==="undefined")return;gOn=true;addEventListener("deviceorientation",onTilt)}
+function askGyro(){                                                  /* iOS only: needs a tap to show its permission prompt */
+  if(!needAsk||gAsk||gOn||RM||!touch)return;gAsk=true;
+  DeviceOrientationEvent.requestPermission().then(r=>{if(r==="granted")startGyro()}).catch(()=>{gAsk=false})}
+if(!needAsk)startGyro();
+addEventListener("click",askGyro);
+const recal=()=>{gCal=false;gx=gy=0};
+addEventListener("orientationchange",recal);if(screen.orientation)screen.orientation.addEventListener("change",recal);
 
 /* ---------- loop ---------- */
-let zoom=0,prev=performance.now()/1000,state=false;const t0=prev;
-const bp=new T.Vector3(),zp=new T.Vector3(),bl=new T.Vector3(0,.1,0),zl=new T.Vector3(0,.95,0),cp=new T.Vector3(),cl=new T.Vector3();
+let zoom=0,prev=performance.now()/1000,started=false,acc=0,nf=0;const t0=prev;
+const bp=new T.Vector3(),zp=new T.Vector3(),bl=new T.Vector3(0,.1,0),zl=new T.Vector3(),cp=new T.Vector3(),cl=new T.Vector3();
 function tick(){
   requestAnimationFrame(tick);
-  const now=performance.now()/1000,dt=Math.min(.05,now-prev),time=now-t0;prev=now;
-  const want=sticky||(now-lastHit<.8);
-  if(want!==state){state=want;setZoomUI(state)}
-  zoom+=((want?1:0)-zoom)*Math.min(1,dt*2.4);const e=zoom*zoom*(3-2*zoom);
-  const Dd=8.6/Math.min(1,camera.aspect*1.5),ZD=Dd*(camera.aspect<1?.6:.4);
-  bp.set(0,.4,Dd);zp.set(0,1.5,ZD);
+  const now=performance.now()/1000,raw=now-prev,dt=Math.min(.05,raw),time=now-t0;prev=now;
+  const want=pinned||(now-lastHit<.8);
+  if(want!==open)setOpen(want);
+  zoom+=((want?1:0)-zoom)*Math.min(1,dt*2.6);const e=zoom*zoom*(3-2*zoom);
+  const s=Math.min(1,dt*5);mx+=(clamp(tx+gx*1.4,-1.5,1.5)-mx)*s;my+=(clamp(ty+gy*1.4,-1.5,1.5)-my)*s;   /* smoothed parallax: mouse, finger or gyro */
+  const asp=camera.aspect,Dd=8.6/Math.min(1,asp*1.5),ZD=Dd*(asp<1?.6:.4);
+  bp.set(0,.4,Dd);zp.set(0,1.5,ZD);zl.set(0,asp<1?.72:.95,0);     /* portrait: lift the rose above the text */
   cp.lerpVectors(bp,zp,e);cp.x+=mx*(.6-.45*e);cp.y-=my*(.3-.2*e);
   cl.lerpVectors(bl,zl,e);camera.position.copy(cp);camera.lookAt(cl);
-  const k=Math.min(1,time/2.8);uK.value=1-Math.pow(1-k,3);spin.scale.setScalar(.15+.85*uK.value);
-  spin.rotation.y+=dt*(.5-.38*e);
+  const k=Math.min(1,time/(RM?.8:2.8));uK.value=1-Math.pow(1-k,3);spin.scale.setScalar(.15+.85*uK.value);
+  spin.rotation.y+=dt*(RM?.2:.5-.38*e);
   tilt.position.y=.9+Math.sin(time*.9)*.1;tilt.rotation.z=-.1+Math.sin(time*.6)*.04;
   aura.material.opacity=(.55+.15*Math.sin(time*1.6))*uK.value;
-  dust.rotation.y=time*.07;stars.rotation.y=time*.006;
-  renderer.render(scene,camera)}
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);updScale()});
+  dust.rotation.y=time*.07;stars.rotation.y=time*.006-mx*.04;stars.rotation.x=my*.03;   /* stars shift a little too, for depth */
+  renderer.render(scene,camera);
+  if(!started){started=true;body.classList.add("ready");setTimeout(()=>body.classList.add("hintok"),3200)}
+  /* slow phone? quietly lower the render resolution (never below 1x) */
+  if(time>3.5&&raw<.2&&++nf>0){acc+=raw;if(nf===40){if(acc/nf>.027&&PR>1){PR=Math.max(1,PR-.25);fit()}acc=0;nf=0}}}
 tick();
 })();
 </script>
