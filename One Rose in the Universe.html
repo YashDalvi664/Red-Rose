@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One Rose in the Universe</title>
+<meta name="claude:search" content="A 3D red valentine rose with two leaves, built entirely from floating text characters and hearts, slowly rotating in a black starry universe. Hovering or tapping the rose zooms in and shows 'I love your company' in more than forty languages. A romantic gift page.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--void:#000;--glow:rgba(255,30,70,.9);--mist:rgba(255,190,205,.8);
+box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--void);overflow:hidden;font-family:'Cormorant Garamond','Noto Serif','Noto Sans',serif}
+canvas{position:fixed;inset:0;z-index:0;display:block}
+body.hot canvas{cursor:pointer}
+#veil{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1s;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,rgba(0,0,0,0) 40%)}
+body.zoom #veil{opacity:1}
+#cap,#hint,#msg{position:fixed;left:0;right:0;z-index:2;text-align:center;padding:0 6vw;pointer-events:none}
+#cap{top:calc(env(safe-area-inset-top,0px) + 4vh);color:var(--mist);font-size:clamp(1rem,2.6vw,1.35rem);letter-spacing:.08em;opacity:0;animation:cap 3s 2.4s forwards}
+@keyframes cap{to{opacity:.85}}
+#hint,#msg{bottom:calc(env(safe-area-inset-bottom,0px) + 8vh)}
+#hint{color:var(--mist);font-size:clamp(1.05rem,2.8vw,1.4rem);letter-spacing:.06em;opacity:0;animation:hint 3.2s 3.4s ease-in-out infinite}
+@keyframes hint{0%,100%{opacity:.25}50%{opacity:.95}}
+body.zoom #hint{animation:none;opacity:0}
+#ph{margin:0;font-weight:600;font-size:clamp(1.9rem,6vw,3.7rem);line-height:1.2;color:#fff;
+text-shadow:0 0 16px var(--glow),0 0 50px rgba(255,20,60,.6);opacity:0;transform:translateY(14px) scale(.97);filter:blur(8px);transition:opacity .45s,transform .45s,filter .45s}
+#lg{margin-top:.7rem;font-size:clamp(.95rem,2.4vw,1.2rem);letter-spacing:.14em;color:var(--mist);opacity:0;transition:opacity .45s}
+#msg.in #ph{opacity:1;transform:none;filter:none}
+#msg.in #lg{opacity:1}
+@media (prefers-reduced-motion:reduce){#ph{transition:opacity .2s;filter:none;transform:none}}
+</style>
+</head>
+<body>
+<div id="veil"></div>
+<div id="cap">among all the stars, one rose &mdash; for you</div>
+<div id="hint">hover over the rose</div>
+<div id="msg" aria-live="polite"><p id="ph"></p><div id="lg"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const T=THREE;
+const L=[["English","I love your company"],["Hindi","मुझे तुम्हारा साथ बहुत पसंद है"],["Spanish","Me encanta tu compañía"],["French","J’adore ta compagnie"],["Japanese","あなたと一緒にいるのが大好きです"],["Arabic","أحب صحبتك"],["German","Ich liebe deine Gesellschaft"],["Marathi","मला तुझी सोबत खूप आवडते"],["Italian","Adoro la tua compagnia"],["Korean","당신과 함께하는 시간이 정말 좋아요"],["Portuguese","Adoro a tua companhia"],["Chinese","我喜欢有你相伴"],["Russian","Мне нравится твоя компания"],["Tamil","உன் துணையை நான் விரும்புகிறேன்"],["Turkish","Arkadaşlığına bayılıyorum"],["Greek","Λατρεύω την παρέα σου"],["Bengali","আমি তোমার সঙ্গ ভালোবাসি"],["Dutch","Ik hou van je gezelschap"],["Hebrew","אני אוהב את החברה שלך"],["Swedish","Jag älskar ditt sällskap"],["Telugu","నీ తోడు నాకు చాలా ఇష్టం"],["Polish","Uwielbiam twoje towarzystwo"],["Thai","ฉันรักที่ได้อยู่กับคุณ"],["Persian","همراهی تو را دوست دارم"],["Vietnamese","Tôi yêu sự đồng hành của bạn"],["Gujarati","મને તમારો સાથ ગમે છે"],["Indonesian","Aku suka kebersamaanmu"],["Urdu","مجھے آپ کا ساتھ پسند ہے"],["Swahili","Napenda uwepo wako"],["Punjabi","ਮੈਨੂੰ ਤੇਰਾ ਸਾਥ ਬਹੁਤ ਪਸੰਦ ਹੈ"],["Finnish","Rakastan seuraasi"],["Kannada","ನಿನ್ನ ಸಂಗ ನನಗೆ ತುಂಬಾ ಇಷ್ಟ"],["Norwegian","Jeg elsker selskapet ditt"],["Ukrainian","Мені подобається твоя компанія"],["Malayalam","നിന്റെ കൂട്ട് എനിക്ക് ഇഷ്ടമാണ്"],["Danish","Jeg elsker dit selskab"],["Czech","Miluji tvou společnost"],["Romanian","Ador compania ta"],["Hungarian","Imádom a társaságodat"],["Nepali","मलाई तिम्रो साथ मन पर्छ"],["Catalan","M’encanta la teva companyia"],["Zulu","Ngiyayithanda inkampani yakho"],["Afrikaans","Ek is mal oor jou geselskap"],["Filipino","Mahal ko ang piling mo"],["Welsh","Dwi’n caru dy gwmni"],["Irish","Is breá liom do chuideachta"],["Icelandic","Ég elska félagsskap þinn"],["Latin","Societate tua gaudeo"]];
+const RTL=["Arabic","Hebrew","Persian","Urdu"];
+
+const renderer=new T.WebGLRenderer({antialias:true});
+const PR=Math.min(devicePixelRatio||1,2);
+renderer.setPixelRatio(PR);renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0x000000);
+document.body.appendChild(renderer.domElement);
+const scene=new T.Scene();
+const camera=new T.PerspectiveCamera(45,innerWidth/innerHeight,.1,400);
+const uScale={value:0},uK={value:0};
+function updScale(){uScale.value=innerHeight*PR/(2*Math.tan(22.5*Math.PI/180))}updScale();
+
+/* glyph atlas: the rose is built from these characters */
+const GLY=["I","l","o","v","e","y","u","r","c","m","p","a","n","♥","❤","♡","愛","爱","प","म","ح","ب","Л","Ю","Α","Ω","사","랑","あ","❀","✿","♥","ү","ற","త","ל"];
+const ac=document.createElement('canvas');ac.width=ac.height=512;
+const ax=ac.getContext('2d');ax.fillStyle='#fff';ax.textAlign='center';ax.textBaseline='middle';
+ax.font='bold 46px "Noto Sans","Segoe UI","Helvetica Neue",Arial,sans-serif';
+GLY.forEach((g,i)=>ax.fillText(g,(i%8)*64+32,Math.floor(i/8)*64+34));
+const atlas=new T.CanvasTexture(ac);
+
+const VS=`attribute vec3 aColor;attribute float aGlyph;attribute float aSize;
+uniform float uScale;uniform float uLit;uniform float uK;
+varying vec3 vC;varying float vG;
+void main(){
+  vec4 wp=modelMatrix*vec4(position,1.);vec4 mv=viewMatrix*wp;
+  vec3 n=normalize(mat3(modelMatrix)*normal);
+  vec3 V=normalize(cameraPosition-wp.xyz);
+  float d=abs(dot(n,normalize(vec3(.35,.9,.7))));
+  float rim=pow(1.-abs(dot(n,V)),2.);
+  float lit=mix(1.,.38+.8*d+.45*rim,uLit);
+  vC=aColor*lit;vG=aGlyph;
+  gl_PointSize=max(2.,aSize*uK*uScale/-mv.z);
+  gl_Position=projectionMatrix*mv;}`;
+const FS=`uniform sampler2D uTex;varying vec3 vC;varying float vG;
+void main(){
+  float i=floor(vG+.5);vec2 c=vec2(mod(i,8.),floor(i/8.));
+  float a=texture2D(uTex,vec2((c.x+gl_PointCoord.x)/8.,1.-(c.y+gl_PointCoord.y)/8.)).a;
+  if(a<.4)discard;
+  gl_FragColor=vec4(vC*(.7+.3*a),1.);}`;
+function mat(lit){return new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,uniforms:{uTex:{value:atlas},uScale,uK,uLit:{value:lit}}})}
+
+/* ---------- stars: pure black sky ---------- */
+const dc=document.createElement('canvas');dc.width=dc.height=64;
+const dg=dc.getContext('2d'),gr=dg.createRadialGradient(32,32,0,32,32,32);
+gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');
+dg.fillStyle=gr;dg.fillRect(0,0,64,64);const dot=new T.CanvasTexture(dc);
+const sp=new Float32Array(3600*3),sc=new Float32Array(3600*3),cc=new T.Color();
+for(let i=0;i<3600;i++){const r=70+Math.random()*150,a=Math.random()*6.2832,p=Math.acos(2*Math.random()-1);
+  sp.set([r*Math.sin(p)*Math.cos(a),r*Math.cos(p),r*Math.sin(p)*Math.sin(a)],i*3);
+  cc.set([0xffffff,0xcfe0ff,0xffe6ee][i%3]).multiplyScalar(.3+Math.random()*.7);sc.set([cc.r,cc.g,cc.b],i*3)}
+const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(sp,3));sg.setAttribute('color',new T.BufferAttribute(sc,3));
+const stars=new T.Points(sg,new T.PointsMaterial({size:.8,map:dot,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+scene.add(stars);
+
+/* ---------- the rose, sampled as glyph points ---------- */
+const P=[],NR=[],C=[],G=[],S=[];
+const A=new T.Vector3(),B=new T.Vector3(),D=new T.Vector3(),NN=new T.Vector3();
+function emit(fn,cnt,col,size,M){
+  for(let i=0;i<cnt;i++){
+    const u=Math.random()*2-1,v=Math.random()*.985,e=.012;
+    fn(u,v,A);fn(u+e,v,B);fn(u,v+e,D);
+    NN.crossVectors(B.sub(A),D.sub(A)).normalize();
+    A.copy(fn(u,v,A));A.applyMatrix4(M);NN.transformDirection(M);
+    const c=col(u,v);
+    P.push(A.x,A.y,A.z);NR.push(NN.x,NN.y,NN.z);C.push(c.r,c.g,c.b);
+    G.push(Math.floor(Math.random()*GLY.length));S.push(size*(.85+Math.random()*.3))}}
+const R0=[.12,.24,.38,.54,.72,.92],HH=[.9,.88,.84,.78,.68,.55],INW=[.55,.35,.12,-.08,-.22,-.4],NP=[3,4,5,6,7,8];
+const HM=new T.Matrix4().makeScale(.72,.72,.72);
+for(let l=0;l<6;l++){
+  const dark=new T.Color(0x4a0006).lerp(new T.Color(0x9a0012),l/5),bright=new T.Color(0xc8001c).lerp(new T.Color(0xff2a3c),l/5),tmp=new T.Color();
+  for(let k=0;k<NP[l];k++){
+    const n=NP[l],al=Math.PI/n*1.6,th0=l*.9+k*2*Math.PI/n;
+    const f=(u,v,o)=>{
+      const w=(.6+.4*Math.sin(Math.PI*Math.min(1,.2+.8*v)))*Math.sqrt(Math.max(0,1-Math.pow(v,6)));
+      const th=th0+u*al*w;
+      const R=Math.max(.025,R0[l]*(1+.35*Math.sin(Math.PI*v*.9))-INW[l]*(R0[l]+.1)*Math.pow(v,2.2)+(.12+.08*l)*Math.pow(Math.max(0,v-.72)/.28,2)+.02*Math.sin(u*6)*v);
+      const Y=HH[l]*v-.1*HH[l]*Math.pow(Math.abs(u),3)*v+.05*Math.sin(u*4+l)*v*v-l*.07;
+      return o.set(R*Math.cos(th),Y,R*Math.sin(th))};
+    emit(f,240+70*l,(u,v)=>{tmp.copy(dark).lerp(bright,Math.pow(v,.8));if(v>.9)tmp.lerp(new T.Color(0xff6a7a),.25);return tmp.multiplyScalar(.9+Math.random()*.2)},.115,HM)}}
+const g0=new T.Color(0x0a3a18),g1=new T.Color(0x35a847),gt=new T.Color();
+const leafF=(L,W,fold,bend)=>(u,v,o)=>{const wd=W*Math.pow(Math.sin(Math.PI*Math.pow(v,.8)),.85)*(1+.05*Math.sin(v*70));return o.set(u*wd,v*L,-Math.abs(u)*wd*fold+bend*v*v*L)};
+const leafC=(u,v)=>{gt.copy(g0).lerp(g1,v*.6+Math.abs(u)*.3);if(Math.abs(u)<.07)gt.lerp(new T.Color(0x9ad86a),.5);return gt.multiplyScalar(.9+Math.random()*.2)};
+const curve=new T.CatmullRomCurve3([[0,-.1,0],[.08,-.9,.05],[-.06,-1.8,-.02],[.1,-2.8,0]].map(a=>new T.Vector3(...a)));
+function place(pt,ay,ax){return new T.Matrix4().makeTranslation(pt.x,pt.y,pt.z).multiply(new T.Matrix4().makeRotationY(ay)).multiply(new T.Matrix4().makeRotationX(ax))}
+emit((u,v,o)=>{const p=curve.getPoint(v),a=u*Math.PI;return o.set(p.x+.05*Math.cos(a),p.y,p.z+.05*Math.sin(a))},1900,(u,v)=>gt.copy(g0).lerp(g1,.35).multiplyScalar(.9+Math.random()*.2),.095,new T.Matrix4());
+[[-1.05,.5,1.15],[-1.75,3.7,1.1]].forEach(d=>emit(leafF(1.25,.36,.55,.55),1500,leafC,.105,place(curve.getPoint((-d[0]-.1)/2.7),d[1],d[2])));
+for(let i=0;i<5;i++)emit(leafF(.6,.09,.5,.1),170,leafC,.095,place(new T.Vector3(0,-.12,0),i*1.2566,2.35));
+emit((u,v,o)=>{const th=u*Math.PI,ph=v*Math.PI;return o.set(.2*Math.sin(ph)*Math.cos(th),-.12+.16*Math.cos(ph),.2*Math.sin(ph)*Math.sin(th))},260,()=>gt.copy(g0).lerp(g1,.4),.095,new T.Matrix4());
+
+const rg=new T.BufferGeometry();
+rg.setAttribute('position',new T.Float32BufferAttribute(P,3));rg.setAttribute('normal',new T.Float32BufferAttribute(NR,3));
+rg.setAttribute('aColor',new T.Float32BufferAttribute(C,3));rg.setAttribute('aGlyph',new T.Float32BufferAttribute(G,1));rg.setAttribute('aSize',new T.Float32BufferAttribute(S,1));
+rg.computeBoundingSphere();
+const tilt=new T.Group(),spin=new T.Group();tilt.add(spin);scene.add(tilt);
+tilt.position.y=.9;tilt.rotation.x=.26;
+const rose=new T.Points(rg,mat(1));rose.frustumCulled=false;spin.add(rose);
+const hit=new T.Mesh(new T.SphereGeometry(1.4,16,12),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.y=.25;spin.add(hit);
+
+/* red aura + orbiting glyph dust */
+const ar=document.createElement('canvas');ar.width=ar.height=128;const ag=ar.getContext('2d'),agr=ag.createRadialGradient(64,64,0,64,64,64);
+agr.addColorStop(0,'rgba(255,20,50,.55)');agr.addColorStop(.45,'rgba(160,0,30,.18)');agr.addColorStop(1,'rgba(120,0,20,0)');ag.fillStyle=agr;ag.fillRect(0,0,128,128);
+const aura=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(ar),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+aura.position.set(0,.3,-1.2);aura.scale.setScalar(7);tilt.add(aura);
+const dn=300,dp=[],dcl=[],dgl=[],dsz=[],dnr=[];
+for(let i=0;i<dn;i++){const r=1.8+Math.random()*3,a=Math.random()*6.28,y=(Math.random()-.5)*5;dp.push(Math.cos(a)*r,y,Math.sin(a)*r);dnr.push(0,1,0);
+  const c=new T.Color([0xff7a92,0xffffff,0xff3355][i%3]).multiplyScalar(.7);dcl.push(c.r,c.g,c.b);dgl.push(Math.floor(Math.random()*GLY.length));dsz.push(.1+Math.random()*.05)}
+const dgeo=new T.BufferGeometry();dgeo.setAttribute('position',new T.Float32BufferAttribute(dp,3));dgeo.setAttribute('normal',new T.Float32BufferAttribute(dnr,3));
+dgeo.setAttribute('aColor',new T.Float32BufferAttribute(dcl,3));dgeo.setAttribute('aGlyph',new T.Float32BufferAttribute(dgl,1));dgeo.setAttribute('aSize',new T.Float32BufferAttribute(dsz,1));
+const dust=new T.Points(dgeo,mat(0));dust.frustumCulled=false;tilt.add(dust);
+
+/* ---------- interaction ---------- */
+const ray=new T.Raycaster(),mv=new T.Vector2();let mx=0,my=0,lastHit=-9,sticky=false;
+if(matchMedia('(hover:none)').matches)document.getElementById('hint').textContent='tap the rose';
+function pick(e){mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,camera);return ray.intersectObject(hit).length>0}
+addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1;
+  if(e.pointerType==='touch')return;const h=pick(e);document.body.classList.toggle('hot',h);if(h)lastHit=performance.now()/1000});
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch')sticky=pick(e)?!sticky:false});
+
+const msg=document.getElementById('msg'),ph=document.getElementById('ph'),lg=document.getElementById('lg');
+let idx=0,timer=null;
+function showNext(){msg.classList.remove('in');
+  setTimeout(()=>{const d=L[idx%L.length];ph.textContent=d[1];ph.dir=RTL.includes(d[0])?'rtl':'ltr';
+    lg.textContent=d[0]+'  ·  '+(idx%L.length+1)+' of '+L.length;msg.classList.add('in');idx++},420)}
+function setZoomUI(on){document.body.classList.toggle('zoom',on);
+  if(on&&!timer){showNext();timer=setInterval(showNext,2900)}
+  if(!on&&timer){clearInterval(timer);timer=null;msg.classList.remove('in')}}
+
+/* ---------- loop ---------- */
+let zoom=0,prev=performance.now()/1000,state=false;const t0=prev;
+const bp=new T.Vector3(),zp=new T.Vector3(),bl=new T.Vector3(0,.1,0),zl=new T.Vector3(0,.95,0),cp=new T.Vector3(),cl=new T.Vector3();
+function tick(){
+  requestAnimationFrame(tick);
+  const now=performance.now()/1000,dt=Math.min(.05,now-prev),time=now-t0;prev=now;
+  const want=sticky||(now-lastHit<.8);
+  if(want!==state){state=want;setZoomUI(state)}
+  zoom+=((want?1:0)-zoom)*Math.min(1,dt*2.4);const e=zoom*zoom*(3-2*zoom);
+  const Dd=8.6/Math.min(1,camera.aspect*1.5),ZD=Dd*(camera.aspect<1?.6:.4);
+  bp.set(0,.4,Dd);zp.set(0,1.5,ZD);
+  cp.lerpVectors(bp,zp,e);cp.x+=mx*(.6-.45*e);cp.y-=my*(.3-.2*e);
+  cl.lerpVectors(bl,zl,e);camera.position.copy(cp);camera.lookAt(cl);
+  const k=Math.min(1,time/2.8);uK.value=1-Math.pow(1-k,3);spin.scale.setScalar(.15+.85*uK.value);
+  spin.rotation.y+=dt*(.5-.38*e);
+  tilt.position.y=.9+Math.sin(time*.9)*.1;tilt.rotation.z=-.1+Math.sin(time*.6)*.04;
+  aura.material.opacity=(.55+.15*Math.sin(time*1.6))*uK.value;
+  dust.rotation.y=time*.07;stars.rotation.y=time*.006;
+  renderer.render(scene,camera)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);updScale()});
+tick();
+})();
+</script>
+</body>
+</html>
